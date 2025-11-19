@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Karsa Bojonegoro — SPA Interaktif</title>
+<style>
+  :root{
+    --maroon:#7a1f1f;
+    --krem:#efe6d8;
+    --wood:#b07a4f;
+    --muted:#6b6b6b;
+    --card:#fff;
+    --radius:12px;
+    --maxw:1100px;
+    font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Arial;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:linear-gradient(180deg,var(--krem),#fff);
+    color:#222;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    overflow-x:hidden;
+  }
+
+  /* particle canvas */
+  canvas#particle{position:fixed;inset:0;z-index:0;pointer-events:none;mix-blend-mode:normal;opacity:0.95}
+
+  /* container & header */
+  .container{max-width:var(--maxw);margin:0 auto;padding:0 20px;position:relative;z-index:5}
+  .site-header{position:fixed;left:0;right:0;top:0;background:rgba(255,255,255,0.82);backdrop-filter:blur(6px);border-bottom:1px solid rgba(0,0,0,0.05);z-index:20}
+  .nav{display:flex;align-items:center;justify-content:space-between;padding:12px 0}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{width:48px;height:48px;border-radius:10px;background:linear-gradient(135deg,var(--maroon),var(--wood));display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800}
+  .brand-text .muted{color:var(--muted);font-size:13px}
+  .menu{display:flex;gap:14px;align-items:center}
+  .menu button{background:transparent;border:0;padding:8px 10px;color:var(--muted);font-weight:700;cursor:pointer;border-radius:8px}
+  .menu button:hover{color:var(--maroon)}
+  .menu button.active{color:var(--maroon);border-bottom:3px solid var(--maroon);padding-bottom:8px}
+  .btn{display:inline-block;padding:8px 12px;border-radius:10px;text-decoration:none}
+  .btn-primary{background:var(--maroon);color:#fff;border:0}
+
+  /* layout for SPA content */
+  main#app{min-height:100vh;padding-top:88px;position:relative;z-index:5}
+  .view{display:none;opacity:0;transform:translateY(8px);transition:opacity .45s ease, transform .45s ease}
+  .view.active{display:block;opacity:1;transform:none}
+
+  .hero{padding:72px 0 36px;text-align:center}
+  .hero h1{font-size:36px;color:var(--maroon);margin:0}
+  .lead{max-width:880px;margin:12px auto 0;color:rgba(0,0,0,0.78);font-size:16px}
+  .section{padding:40px 0}
+  .section-title{text-align:center;color:var(--maroon);margin-bottom:18px;font-size:22px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+  .card{background:var(--card);padding:16px;border-radius:var(--radius);box-shadow:0 10px 28px rgba(19,19,19,0.05)}
+  .card h3{margin-top:0;color:var(--wood)}
+  .muted{color:var(--muted)}
+  img{width:100%;height:auto;border-radius:8px;display:block}
+  .media iframe{width:100%;height:320px;border-radius:10px;border:0}
+
+  /* detail layout */
+  .detail{max-width:980px;margin:0 auto}
+  .detail .grid{grid-template-columns:repeat(auto-fit,minmax(300px,1fr));}
+
+  .contact-card input,.contact-card textarea{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(0,0,0,0.08);margin-top:8px}
+
+  footer{padding:28px 0;text-align:center;color:var(--muted);position:relative;z-index:5}
+
+  /* responsive small screens */
+  @media (max-width:760px){
+    .nav{padding:10px 0}
+    .hero h1{font-size:28px}
+    .menu{display:none}
+    .mobile-menu{display:flex;gap:8px}
+  }
+
+  /* micro animation */
+  .fade-in{animation:fadeIn .45s ease both}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  /* small focus */
+  button:focus{outline:3px solid rgba(122,31,31,0.12)}
+</style>
+</head>
+<body>
+
+<!-- particle canvas -->
+<canvas id="particle" aria-hidden="true"></canvas>
+
+<header class="site-header">
+  <div class="container nav">
+    <div class="brand">
+      <div class="logo">KB</div>
+      <div class="brand-text"><strong>Karsa Bojonegoro</strong><div class="muted">Kesenian Bojonegoro</div></div>
+    </div>
+
+    <nav class="menu" role="tablist" aria-label="Navigasi utama">
+      <button data-route="home" class="active" role="tab" aria-selected="true">Beranda</button>
+      <button data-route="sejarah" role="tab">Sejarah Tempat</button>
+      <button data-route="jenis" role="tab">Jenis Kesenian</button>
+      <button data-route="berita" role="tab">Berita & Agenda</button>
+      <button data-route="kontak" class="btn-primary" role="tab">Kontak</button>
+    </nav>
+
+    <!-- mobile small menu (simple) -->
+    <div class="mobile-menu" style="display:none"></div>
+  </div>
+</header>
+
+<main id="app" class="container" role="main">
+  <!-- HOME -->
+  <section id="view-home" class="view active">
+    <div class="hero">
+      <h1 class="fade-in">Selamat Datang di Karsa Bojonegoro</h1>
+      <p class="lead fade-in">Mengenalkan dan melestarikan kekayaan seni Bojonegoro — tari, wayang, gamelan, batik, dan tradisi lokal. Klik menu untuk berpindah tanpa reload.</p>
+      <p style="margin-top:16px"><button class="btn btn-primary" data-route="jenis" onclick="navigate('jenis')">Jelajahi Jenis Kesenian</button></p>
+    </div>
+    <section class="section">
+      <h2 class="section-title">Macam - Macam</h2>
+      <div class="grid">
+        <div class="card fade-in">
+          <h3>Tari Tayub</h3>
+		  <img src="tari.jpg" alt="Tari Tayub">
+          <p class="muted">Ekspresi kebersamaan dari komunitas lokal.</p>
+        </div>
+        <div class="card fade-in">
+          <h3>Wayang Thengul</h3>
+		  <img src="wayang.jpg" alt="Wayang Thengul">
+          <p class="muted">Wayang dengan kekhasan penceritaan Bojonegoro.</p>
+        </div>
+        <div class="card fade-in">
+          <h3>Batik Jonegoroan</h3>
+		  <img src="batik.jpg" alt="Batik Jonegoroan">
+          <p class="muted">Motif & teknik batik lokal.</p>
+        </div>
+        <div class="card fade-in">
+          <h3>Gamelan</h3>
+		  <img src="gamelan.jpg" alt="Gamelan">
+          <p class="muted">Irama tradisional yang menemani pertunjukan.</p>
+        </div>
+      </div>
+    </section>
+  </section>
+
+  <!-- SEJARAH -->
+  <section id="view-sejarah" class="view" aria-hidden="true">
+    <div class="section">
+      <h2 class="section-title">Sejarah Tempat — Bojonegoro</h2>
+      <div class="detail card fade-in">
+        <h3>Asal-usul & Latar Budaya</h3>
+        <p>Bojonegoro memiliki sejarah panjang sebagai daerah agraris dan maritim (sungai Bengawan Solo berperan penting). Budaya lokal berkembang melalui ritual panen, upacara adat, dan pertunjukan rakyat; inilah yang melahirkan berbagai bentuk kesenian seperti tari tayub, wayang lokal, ensemble gamelan, serta tradisi kerajinan batik.</p>
+
+        <h3 style="margin-top:12px">Tempat & Landmark Budaya</h3>
+        <div class="grid">
+          <img src="alon.jpg" alt="Alun-alun Bojonegoro" class="fade-in">
+          <img src="kayu.jpg" alt="Rumah Adat" class="fade-in">
+        </div>
+
+        <h3 style="margin-top:12px">Peran Komunitas</h3>
+        <p>Komunitas seni lokal, sanggar tari, dan perajin batik menjadi penjaga tradisi. Banyak kegiatan seperti festival, pelatihan, dan pameran yang rutin diadakan untuk mentransfer keterampilan ke generasi muda.</p>
+
+        <p style="margin-top:12px"><button class="btn" onclick="navigate('jenis')">Lihat Jenis Kesenian →</button></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- JENIS KESENIAN (ringkasan + links to detail within SPA) -->
+  <section id="view-jenis" class="view" aria-hidden="true">
+    <div class="section">
+      <h2 class="section-title">Jenis Kesenian</h2>
+      <div class="grid">
+        <article class="card fade-in">
+          <h3>Tari Tayub</h3>
+          <p class="muted">Tarian komunitas yang sering hadir di hajatan.</p>
+          <img src="tari.jpg" alt="Tari Tayub">
+          <p style="margin-top:12px"><button class="btn" onclick="openDetail('tayub')">Buka Detail</button></p>
+        </article>
+
+        <article class="card fade-in">
+          <h3>Wayang Thengul</h3>
+          <p class="muted">Wayang khas dengan cerita dan dialog lokal.</p>
+          <img src="wayang.jpg" alt="Wayang Thengul">
+          <p style="margin-top:12px"><button class="btn" onclick="openDetail('wayang')">Buka Detail</button></p>
+        </article>
+
+        <article class="card fade-in">
+          <h3>Batik Jonegoroan</h3>
+          <p class="muted">Motif batik khas setempat, teknik tradisional.</p>
+          <img src="batik.jpg" alt="Batik Jonegoroan">
+          <p style="margin-top:12px"><button class="btn" onclick="openDetail('batik')">Buka Detail</button></p>
+        </article>
+
+        <article class="card fade-in">
+          <h3>Gamelan</h3>
+          <p class="muted">Ansambel musik tradisional yang kaya instrumen.</p>
+          <img src="gamelan.jpg" alt="Gamelan">
+          <p style="margin-top:12px"><button class="btn" onclick="openDetail('gamelan')">Buka Detail</button></p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- DETAIL VIEWS (hidden, opened via openDetail) -->
+  <section id="detail-tayub" class="view" aria-hidden="true">
+    <div class="section">
+      <h2 class="section-title">Tari Tayub — Detail</h2>
+      <div class="detail card fade-in">
+        <h3>Sejarah & Makna</h3>
+        <p>Tari Tayub adalah seni tari tradisional yang berasal dari Jawa,
+		yang memiliki sejarah panjang sejak masa kerajaan dan mengandung makna mendalam, 
+		termasuk sebagai ritual kesuburan dan media penghubung dengan alam. Meskipun sering kali dinilai sebagai tarian pergaulan,
+		Tayub menyimpan nilai-nilai luhur dan kearifan budaya lokal.</p>
+        <div class="grid">
+        </div>
+        <h3 style="margin-top:12px">Video</h3>
+        <iframe 
+  src="https://www.youtube.com/embed/I-2qhlIzD-U"
+  title="Tari Tayub"
+  allowfullscreen
+></iframe>
+<p style="font-size:12px; font-style:italic; color:#555;">
+  Sumber: https://www.youtube.com/embed/I-2qhlIzD-U
+</p>
+
+        <p style="margin-top:12px"><button class="btn" onclick="navigate('jenis')">Kembali ke Jenis</button></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="detail-wayang" class="view" aria-hidden="true">
+    <div class="section">
+      <h2 class="section-title">Wayang Thengul</h2>
+      <div class="detail card fade-in">
+        <h3>Deskripsi</h3>
+        <p>Wayang Thengul adalah seni pertunjukan wayang boneka kayu 3 dimensi khas Bojonegoro, yang bercerita tentang kisah rakyat seperti kisah wali dan Panji. Dinamakan "thengul" karena kata ini berasal dari methentheng dan methungul, yang berarti sang dalang harus "mengangkat" (methentheng) dengan kuat agar wayang terlihat (methungul). Kesenian ini menjadi ikon Bojonegoro, yang sudah berkembang dengan penambahan variasi pertunjukan seperti tarian Remo, campursari, dan bahkan tarian ular untuk menambah daya tarik.  </p>
+        <div class="grid">
+        </div>
+        <h3 style="margin-top:12px">Video</h3>
+         <iframe src="https://www.youtube.com/embed/hJDNhQvl7fE?si=2vmpzPgtElnDIwDe" title="Wayang Thengul" allowfullscreen></iframe>
+		 <p style="font-size:12px; font-style:italic; color:#555;">
+  https://www.youtube.com/embed/hJDNhQvl7fE?si=2vmpzPgtElnDIwDe
+        <p style="margin-top:12px"><button class="btn" onclick="navigate('jenis')">Kembali ke Jenis</button></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="detail-batik" class="view" aria-hidden="true">
+    <div class="section">
+      <h2 class="section-title">Batik Jonegoroan</h2>
+      <div class="detail card fade-in">
+        <h3>Teknik & Filosofi</h3>
+        <p>Batik Jonegoroan adalah batik khas dari Kabupaten Bojonegoro, Jawa Timur, yang mencerminkan kekayaan sumber daya alam, kebudayaan, dan harapan kemakmuran daerah tersebut. Tidak seperti batik klasik yang sudah ada secara turun-temurun, batik Jonegoroan memiliki sejarah yang relatif modern dan kontemporer. Batik Jonegoroan dapat didefinisikan sebagai mahakarya budaya Bojonegoro yang kaya akan makna filosofis dan visual. Beberapa karakteristiknya adalah motif alam yang terinspirasi dari kekayaan alam Bojonegoro, seperti daun jati, tembakau, jagung, dan minyak bumi. Beberapa motif juga terinspirasi dari kebudayaan setempat, seperti wayang tengul dan sapi. Batik Jonegoroan dikenal dengan warna-warna yang lebih cerah, tidak seperti batik klasik yang didominasi warna gelap atau coklat. </p>
+        <div class="grid">
+        </div>
+        <h3 style="margin-top:12px">Video</h3>
+        <iframe src="https://www.youtube.com/embed/Pxf-93RbOw0?si=wp6HDWE9U_TGMftW" title="Batik Video" allowfullscreen></iframe>
+		<p style="font-size:12px; font-style:italic; color:#555;">
+ https://www.youtube.com/embed/Pxf-93RbOw0?si=wp6HDWE9U_TGMftW
+</p>
+
+        <p style="margin-top:12px"><button class="btn" onclick="navigate('jenis')">Kembali ke Jenis</button></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="detail-gamelan" class="view" aria-hidden="true">
+    <div class="section">
+      <h2 class="section-title">Gamelan</h2>
+      <div class="detail card fade-in">
+        <h3>Instrumen & Fungsi</h3>
+        <p>Gamelan adalah ansambel (orkestra) musik tradisional Indonesia yang secara historis dan budaya sangat melekat dengan masyarakat di Pulau Jawa, Bali, dan Sunda. Secara etimologis, kata "gamelan" berasal dari kata bahasa Jawa "gamel" yang berarti memukul atau menabuh, dan akhiran "an" yang menjadikannya kata benda, sehingga gamelan dimaknai sebagai seperangkat alat musik yang dimainkan dengan cara dipukul atau ditabuh. Gamelan sebagian besar terdiri dari instrumen perkusi bernada yang terbuat dari logam (perunggu atau kuningan), seperti gong, kenong, bonang, dan saron. Tempo dan irama musik gamelan dikendalikan oleh pemain kendang, yang merupakan instrumen perkusi tangan. Gamelan memiliki dua sistem titi nada atau laras utama: slendro (lima nada) dan pelog (tujuh nada), masing-masing dengan karakteristik suara yang khas. Gamelan Jawa cenderung bernada lembut, berbeda dengan Gamelan Bali atau Sunda yang lebih nyaring dan cepat. Gamelan berfungsi sebagai bagian integral dari upacara adat, ritual keagamaan, mengiringi pertunjukan seni (seperti wayang kulit dan tari tradisional), serta sebagai sarana pendidikan dan hiburan. Sejarah gamelan di Indonesia sudah berlangsung lama, bahkan sebelum masuknya pengaruh budaya Hindu-Buddha.</p>
+        <div class="grid">
+        </div>
+        <h3 style="margin-top:12px">Audio & Video</h3>
+       <iframe src="https://www.youtube.com/embed/0dUR0dXlRrs?si=tDsKLhfgIIBnX9ra" title="Gamelan Bojonegoro" allowfullscreen></iframe>
+	   <p style="font-size:12px; font-style:italic; color:#555;">
+ https://www.youtube.com/embed/0dUR0dXlRrs?si=tDsKLhfgIIBnX9ra
+        <p style="margin-top:12px"><button class="btn" onclick="navigate('jenis')">Kembali ke Jenis</button></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- BERITA -->
+  <section id="view-berita" class="view" aria-hidden="true">
+    <div class="section">
+      <h2 class="section-title">Berita & Agenda</h2>
+      <div class="grid">
+        <article class="card fade-in">
+		 <img src="seni tari.jpg" alt="Tari Tayub">
+          <h3>Festival Seni Bojonegoro 2025</h3>
+          <p>Bojonegorokab.go.id - Tari kolosal 'Bojonegoro Gemilang' dan penampilan Senam Kolosal Semaphore sukses 
+		  memeriahkan puncak acara Hari Jadi Bojonegoro (HJB) ke-348, Senin (20/10/2025). Perayaan puncak HJB ke-348 
+		  ini dimulai dengan upacara di alun-alun yang dilanjutkan berbagai pertunjukan yang memukau dan penuh makna. 
+Tari Kolosal Bojonegoro Gemilang menggambarkan kisah tentang harmoni masyarakat yang hidup dalam keberagaman tradisi,
+ spiritualitas, dan kedisiplinan. Sementara 'Senam Kolosal Semaphore' wujud semangat generasi muda Pramuka Indonesia</p>
+        </article>
+        <article class="card fade-in">
+		<img src="merak.jpg" alt="Tari Tayub">
+          <h3>Pelatihan Tari Tradisional</h3>
+          <p>Dilanjutkan penampilan 'Dadak Merak', menggambarkan suasana megah dan penuh warna, 
+		  mencerminkan keindahan seni serta kebanggaan atas kekayaan budaya Nusantara yang tumbuh di bumi Bojonegoro.
+Formasi PBB TNI CILIK tampil tegas menunjukkan semangat disiplin, persatuan, dan cinta tanah air
+ sebagai wujud Bojonegoro yang modern, tangguh, dan gemilang.
+Sementara itu 'Tari Sufi', menandai perjalanan batin manusia Bojonegoro yang 
+tak hanya kuat secara jasmani, tetapi juga mendalam secara spiritual. 
+Gerak berputar melambangkan doa dan ketulusan hati dalam mengabdi kepada Sang Pencipta. 
+Seluruh rangkaian tarian berpadu menjadi satu harmoni sebuah simbol perjalanan Bojonegoro dari akar tradisi menuju kejayaan masa depan.
+"Bojonegoro Gemilang" bukan sekadar pertunjukan, melainkan perayaan jiwa masyarakat atas tanah yang dicintai menuju Bojonegoro yang Bahagia, Makmur, dan Membanggakan.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- KONTAK -->
+  <section id="view-kontak" class="view" aria-hidden="true">
+    <div class="section">
+      <h2 class="section-title">Kontak & Lokasi</h2>
+      <div class="card contact-card fade-in">
+        <p><strong>Alamat:</strong> Dinas Kebudayaan dan Pariwisata Bojonegoro, Jl. Mas Tumapel No.12</p>
+        <p><strong>Telepon:</strong> (0353) 123456 • <strong>Email:</strong> info@karsabojonegoro.com</p>
+
+        <h3>Form Kontak</h3>
+        <form onsubmit="alert('Form demo: belum terkoneksi ke server');return false;">
+          <input placeholder="Nama" required>
+          <input placeholder="Telepon" style="margin-top:8px">
+          <input placeholder="Email" style="margin-top:8px">
+          <input placeholder="Saran" style="margin-top:8px">
+          <div style="margin-top:8px"><button class="btn btn-primary" type="submit">Kirim</button></div>
+        </form>
+
+        <h3 style="margin-top:16px">Lokasi</h3>
+        <div style="width:100%;height:380px;border-radius:10px;overflow:hidden">
+  <iframe
+    src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3958.718143446445!2d111.87920337499967!3d-7.149970371210381!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2e77820555aeb7d9%3A0x8945f4ffcd066826!2sAlun-Alun%20Bojonegoro!5e0!3m2!1sid!2sid!4v1730218933024!5m2!1sid!2sid"
+    width="100%"
+    height="380"
+    style="border:0;"
+    allowfullscreen=""
+    loading="lazy"
+    referrerpolicy="no-referrer-when-downgrade">
+  </iframe>
+</div>
+
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer style="z-index:5">© Rafly & Hazza | Smk Negeri 2 Bojonegoro</footer>
+
+<script>
+/* ========= particle: soft & slow (abstrak) ========= */
+(function(){
+  const canvas = document.getElementById('particle');
+  const ctx = canvas.getContext('2d');
+  let DPR = window.devicePixelRatio || 1;
+  let W=0, H=0;
+
+  function resize(){
+    DPR = window.devicePixelRatio || 1;
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const palette = [
+    'rgba(238,99,64,0.85)',
+    'rgba(245,183,77,0.76)',
+    'rgba(124,31,31,0.88)',
+    'rgba(191,131,79,0.72)',
+    'rgba(255,215,180,0.66)'
+  ];
+
+  function rand(min,max){ return Math.random()*(max-min)+min }
+
+  class Particle {
+    constructor(init){
+      this.init(init);
+    }
+    init(init){
+      this.x = rand(-80, W + 80);
+      this.y = rand(-80, H + 80);
+      this.r = rand(3, 16);
+      this.base = this.r;
+      this.vx = rand(-6,6)/120; // very slow
+      this.vy = rand(-4,4)/120;
+      this.rot = rand(0, Math.PI*2);
+      this.vr = rand(-0.002,0.002);
+      this.color = palette[Math.floor(rand(0,palette.length))];
+      this.shape = Math.random() < 0.65 ? 'circle' : 'rect';
+      this.alpha = rand(0.18,0.9);
+      this.life = rand(8,24);
+      this.age = init ? rand(0,this.life) : 0;
+      this.bob = rand(0.6,1.4);
+    }
+    update(dt){
+      this.age += dt;
+      if(this.age > this.life) this.init(false);
+      this.x += this.vx + Math.sin(this.age*this.bob)*0.02;
+      this.y += this.vy + Math.cos(this.age*this.bob)*0.02;
+      this.rot += this.vr;
+      if(this.x < -100) this.x = W + 100;
+      if(this.x > W + 100) this.x = -100;
+      if(this.y < -100) this.y = H + 100;
+      if(this.y > H + 100) this.y = -100;
+      this.r = this.base + Math.sin(this.age*2*this.bob)*(this.base*0.12);
+    }
+    draw(ctx){
+      ctx.save();
+      ctx.globalAlpha = this.alpha * (0.55 + 0.45 * Math.sin(this.age*0.8));
+      ctx.translate(this.x, this.y);
+      ctx.rotate(this.rot);
+      if(this.shape === 'circle'){
+        const g = ctx.createRadialGradient(0,0,this.r*0.1,0,0,this.r);
+        const start = this.color.replace(/rgba\(([^,]+,[^,]+,[^,]+),[^)]+\)/,'rgba($1,0.95)');
+        const end = this.color.replace(/rgba\(([^,]+,[^,]+,[^,]+),[^)]+\)/,'rgba($1,0.06)');
+        g.addColorStop(0, start);
+        g.addColorStop(1, end);
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0,0,this.r,0,Math.PI*2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = this.color;
+        ctx.fillRect(-this.r*0.9, -this.r*0.5, this.r*1.8, this.r);
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.22;
+        ctx.fillStyle = 'white';
+        ctx.fillRect(-this.r*0.9, -this.r*0.5, this.r*0.6, this.r);
+        ctx.globalCompositeOperation = 'source-over';
+      }
+      ctx.restore();
+    }
+  }
+
+  let NUM = Math.max(18, Math.round((W*H)/60000));
+  let parts = [];
+  for(let i=0;i<NUM;i++) parts.push(new Particle(true));
+
+  let last = performance.now();
+  function frame(now){
+    const dt = Math.min(0.06, (now - last)/1000);
+    last = now;
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    for(let p of parts){ p.update(dt); p.draw(ctx); }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  // on resize, re-evaluate number of particles
+  window.addEventListener('resize', ()=>{
+    NUM = Math.max(18, Math.round((window.innerWidth*window.innerHeight)/60000));
+    if(parts.length < NUM){
+      const add = NUM - parts.length;
+      for(let i=0;i<add;i++) parts.push(new Particle(false));
+    } else if(parts.length > NUM){
+      parts = parts.slice(0, NUM);
+    }
+    resize();
+  });
+
+  document.addEventListener('visibilitychange', ()=>{
+    if(document.visibilityState === 'visible') last = performance.now();
+  });
+})();
+
+/* ========= SPA routing & interactions ========= */
+(function(){
+  const views = Array.from(document.querySelectorAll('.view'));
+  const navButtons = Array.from(document.querySelectorAll('.menu button'));
+  const detailMap = {
+    tayub: 'detail-tayub',
+    wayang: 'detail-wayang',
+    batik: 'detail-batik',
+    gamelan: 'detail-gamelan'
+  };
+
+  // show view by id (e.g. 'view-home' or 'view-jenis' or detail ids)
+  function showView(id, pushHistory=true){
+    // hide all
+    views.forEach(v=>{
+      v.classList.remove('active');
+      v.setAttribute('aria-hidden','true');
+    });
+    // find target
+    const target = document.getElementById(id);
+    if(!target) return;
+    // display
+    target.classList.add('active');
+    target.setAttribute('aria-hidden','false');
+    // update nav active buttons (map view->route)
+    navButtons.forEach(b=>{
+      b.classList.remove('active');
+      b.setAttribute('aria-selected','false');
+    });
+    // determine which top nav corresponds
+    // view-id patterns: view-home, view-sejarah, view-jenis, view-berita, view-kontak, detail-*
+    if(id.startsWith('view-')){
+      const route = id.replace('view-','');
+      const btn = document.querySelector('.menu button[data-route="'+route+'"]');
+      if(btn){ btn.classList.add('active'); btn.setAttribute('aria-selected','true'); }
+      if(pushHistory) history.pushState({view:id}, '', '#'+route);
+    } else if(id.startsWith('detail-')){
+      // mark "Jenis Kesenian" as active when showing details
+      const btn = document.querySelector('.menu button[data-route="jenis"]');
+      if(btn){ btn.classList.add('active'); btn.setAttribute('aria-selected','true'); }
+      if(pushHistory) history.pushState({view:id}, '', '#'+id);
+    }
+    // scroll to top smoothly (content area)
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  // navigate helper
+  window.navigate = function(route){
+    const candidate = 'view-' + route;
+    if(document.getElementById(candidate)) showView(candidate);
+    else if(document.getElementById(route)) showView(route);
+  };
+
+  // open detail by key (tayub, wayang,...)
+  window.openDetail = function(key){
+    const id = detailMap[key];
+    if(id) showView(id);
+  };
+
+  // wire nav buttons
+  navButtons.forEach(btn=>{
+    btn.addEventListener('click', ()=> {
+      const route = btn.getAttribute('data-route');
+      showView('view-' + route);
+    });
+  });
+
+  // handle back/forward
+  window.addEventListener('popstate', (ev)=>{
+    const hash = location.hash.replace('#','');
+    if(!hash) showView('view-home', false);
+    else {
+      // if matches detail id or view id
+      if(document.getElementById('view-'+hash)) showView('view-'+hash, false);
+      else if(document.getElementById(hash)) showView(hash, false);
+      else showView('view-home', false);
+    }
+  });
+
+  // initial route from hash
+  document.addEventListener('DOMContentLoaded', ()=>{
+    const h = location.hash.replace('#','');
+    if(!h) showView('view-home', false);
+    else {
+      if(document.getElementById('view-'+h)) showView('view-'+h, false);
+      else if(document.getElementById(h)) showView(h, false);
+      else showView('view-home', false);
+    }
+    // small reveal animation for currently visible view
+    document.querySelectorAll('.view.active .fade-in').forEach(e=>{ /* CSS handles it */ });
+  });
+
+})();
+</script>
+</body>
+</html>
